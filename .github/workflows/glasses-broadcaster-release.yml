@@ -152,6 +152,7 @@ jobs:
     timeout-minutes: 45
     defaults:
       run:
+        working-directory: glasses-broadcaster
         shell: pwsh
     env:
       VERSION: ${{ needs.preflight.outputs.version }}
