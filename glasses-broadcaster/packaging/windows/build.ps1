@@ -151,6 +151,9 @@ try {
         }
         Package {
             if ([string]::IsNullOrWhiteSpace($WixVersion)) { throw 'Pass the pinned WiX version.' }
+            # WiX is held at 5.x: WiX 7 fails with WIX7015 unless the OSMF EULA is accepted
+            # (see pin_notes in targets.json). The 5.x tool package declares rollForward=Major,
+            # so it runs on the pinned .NET SDK without extra configuration.
             $toolDir = Join-Path $OutputDirectory 'wix-tools'
             New-Item -ItemType Directory -Force $toolDir, (Split-Path $msi) | Out-Null
             $wix = Join-Path $toolDir 'wix.exe'
