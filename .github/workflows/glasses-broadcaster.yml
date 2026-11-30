@@ -69,3 +69,51 @@ jobs:
 
       - name: Test release contracts
         run: python3 -m unittest discover -s packaging/release -p 'test_*.py' -v
+
+  windows-installer:
+    # The release workflow calls this workflow for tags and has its own Windows job, so this
+    # job runs only for branches and pull requests: it proves the MSI builds, installs,
+    # uninstalls and passes the shortcut/catalog checks before a release is tagged.
+    name: Windows installer build and install check
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: glasses-broadcaster
+        shell: pwsh
+    env:
+      OUT: ${{ github.workspace }}/glasses-broadcaster/target/windows-package
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read release pins
+        id: pins
+        run: |
+          $config = Get-Content packaging/targets.json -Raw | ConvertFrom-Json
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"$').Matches[0].Groups[1].Value
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "rust=$($config.tools.rust)" >> $env:GITHUB_OUTPUT
+          "wix=$($config.tools.wix)" >> $env:GITHUB_OUTPUT
+          "dotnet=$($config.tools.dotnet)" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ steps.pins.outputs.dotnet }}
+
+      - name: Install Rust toolchain
+        run: rustup toolchain install "${{ steps.pins.outputs.rust }}" --profile minimal --no-self-update
+
+      - name: Build static-runtime executable and run tests
+        env:
+          RUSTUP_TOOLCHAIN: ${{ steps.pins.outputs.rust }}
+        run: ./packaging/windows/build.ps1 -Stage Build -Version "${{ steps.pins.outputs.version }}" -OutputDirectory $env:OUT
+
+      - name: Build unsigned MSI
+        run: ./packaging/windows/build.ps1 -Stage Package -Version "${{ steps.pins.outputs.version }}" -OutputDirectory $env:OUT -WixVersion "${{ steps.pins.outputs.wix }}"
+
+      - name: Verify installation, shortcuts, and removal
+        run: ./packaging/windows/build.ps1 -Stage Verify -Version "${{ steps.pins.outputs.version }}" -OutputDirectory $env:OUT

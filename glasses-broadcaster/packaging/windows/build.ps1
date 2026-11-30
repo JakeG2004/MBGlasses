@@ -32,12 +32,26 @@ function Invoke-Checked([string]$Command, [string[]]$Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "$Command failed with exit code $LASTEXITCODE" }
 }
 
+# Cmdlet output such as Join-Path's arrives wrapped in a PSObject. COM late binding cannot
+# marshal that wrapper and fails with DISP_E_TYPEMISMATCH, so pass the underlying values.
+function ConvertTo-ComArguments([object[]]$Arguments) {
+    $plain = [object[]]::new($Arguments.Count)
+    for ($i = 0; $i -lt $Arguments.Count; $i++) {
+        $value = $Arguments[$i]
+        if ($null -ne $value) { $value = $value.psobject.BaseObject }
+        $plain[$i] = $value
+    }
+    return ,$plain
+}
+
 function Get-ComValue($Object, [string]$Name, [object[]]$Arguments = @()) {
-    return ,($Object.GetType().InvokeMember($Name, [Reflection.BindingFlags]::GetProperty, $null, $Object, $Arguments))
+    $plain = ConvertTo-ComArguments $Arguments
+    return ,($Object.GetType().InvokeMember($Name, [Reflection.BindingFlags]::GetProperty, $null, $Object, $plain))
 }
 
 function Invoke-ComCall($Object, [string]$Name, [object[]]$Arguments = @()) {
-    return ,($Object.GetType().InvokeMember($Name, [Reflection.BindingFlags]::InvokeMethod, $null, $Object, $Arguments))
+    $plain = ConvertTo-ComArguments $Arguments
+    return ,($Object.GetType().InvokeMember($Name, [Reflection.BindingFlags]::InvokeMethod, $null, $Object, $plain))
 }
 
 function Close-ComObject($Object) {

@@ -43,5 +43,28 @@ class BuildInputTests(unittest.TestCase):
         self.assertIn("xmlns='http://wixtoolset.org/schemas/v4/wxs'", source)
         self.assertNotRegex(source, r"schemas/v[5-9]")
 
+    def test_com_helpers_unwrap_powershell_objects(self):
+        # v0.1.1 failed Verify with DISP_E_TYPEMISMATCH: Join-Path output reached COM as a PSObject.
+        script = (release.ROOT / "packaging/windows/build.ps1").read_text(encoding="utf-8")
+        self.assertIn("$value.psobject.BaseObject", script)
+        calls = re.findall(r"\.InvokeMember\(([^\n]*)\)\)", script)
+        self.assertEqual(2, len(calls))
+        for call in calls:
+            self.assertTrue(call.endswith("$plain"), call)
+        for helper in ("Get-ComValue", "Invoke-ComCall"):
+            body = re.search(r"(?ms)^function %s\b.*?^}" % helper, script).group(0)
+            self.assertIn("$plain = ConvertTo-ComArguments $Arguments", body)
+
+    def test_branch_ci_runs_the_windows_install_check(self):
+        workflow = (release.ROOT.parent / ".github/workflows/glasses-broadcaster.yml").read_text(encoding="utf-8")
+        job = re.search(r"(?ms)^  windows-installer:\n.*?(?=^  [A-Za-z0-9_-]+:\n|\Z)", workflow)
+        self.assertIsNotNone(job, "branch CI must build and verify the MSI before a tag")
+        body = job.group(0)
+        self.assertIn("refs/tags/", body)
+        for stage in ("Build", "Package", "Verify"):
+            self.assertIn("-Stage %s " % stage, body)
+        self.assertIn("tools.wix", body)
+        self.assertIn("tools.dotnet", body)
+
 if __name__ == "__main__":
     unittest.main()
