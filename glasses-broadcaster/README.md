@@ -2,7 +2,7 @@
 
 | Crate | Version | Edition | UI Dashboard |
 | :--- | :--- | :--- | :--- |
-| `glasses-broadcaster` | `0.1.0` | `2024` | Ratatui `0.30` / Crossterm `0.29` |
+| `glasses-broadcaster` | `0.1.1` | `2024` | Ratatui `0.30` / Crossterm `0.29` |
 
 ## Install prebuilt packages
 
