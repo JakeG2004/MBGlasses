@@ -31,5 +31,17 @@ class BuildInputTests(unittest.TestCase):
         self.assertIn("shell: pwsh", run_defaults)
 
 
+    def test_wix_stays_on_the_eula_free_5x_line(self):
+        # WiX 7 requires accepting the OSMF EULA (error WIX7015); the maintainers declined it.
+        wix = release.load_config()["tools"]["wix"]
+        self.assertRegex(wix, r"^5\.\d+\.\d+$")
+        script = (release.ROOT / "packaging/windows/build.ps1").read_text(encoding="utf-8")
+        self.assertIn("'^' + [regex]::Escape($WixVersion) + '(\\+.*)?$'", script)
+        self.assertRegex(wix + "+aa65968c", "^" + re.escape(wix) + r"(\+.*)?$")  # wix --version prints VERSION+commit.
+        self.assertIn('"WixToolset.UI.wixext/$WixVersion"', script)
+        source = (release.ROOT / "wix/main.wxs").read_text(encoding="utf-8")
+        self.assertIn("xmlns='http://wixtoolset.org/schemas/v4/wxs'", source)
+        self.assertNotRegex(source, r"schemas/v[5-9]")
+
 if __name__ == "__main__":
     unittest.main()

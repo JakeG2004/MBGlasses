@@ -79,7 +79,7 @@ The default is unsigned. Native CI sets `MACOS_VERIFY_INSTALL=1` to perform an a
 
 ### Windows
 
-Run `packaging/windows/build.ps1` phases `Build`, `Package`, and `Verify`, using `-Version VERSION` and `-OutputDirectory OUTPUT`. `Package` requires `-WixVersion` matching `tools.wix` in `targets.json`. `Verify` accepts optional `-PreviousMsi` for an actual upgrade check against a prior release; either signed or unsigned previous MSI files are accepted if their metadata is valid.
+Run `packaging/windows/build.ps1` phases `Build`, `Package`, and `Verify`, using `-Version VERSION` and `-OutputDirectory OUTPUT`. `Package` requires `-WixVersion` matching `tools.wix` in `targets.json`. WiX is deliberately held at 5.x (MS-RL licensed, no EULA step): WiX 7 refuses to build with `WIX7015` until its Open Source Maintenance Fee EULA is accepted, which the maintainers have declined. Do not bump it to 6.x or later without revisiting that decision; a unit test fails if `tools.wix` is not 5.x. `wix/main.wxs` uses only the v4 schema namespace and features that WiX 5 supports. `Verify` accepts optional `-PreviousMsi` for an actual upgrade check against a prior release; either signed or unsigned previous MSI files are accepted if their metadata is valid.
 
 ## Publish and recover
 
