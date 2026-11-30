@@ -333,7 +333,7 @@ if [ "$FORMAT" = deb ]; then
     cargo deb --no-build --output /work/package.deb
 else
     mkdir -p /work/rpm/BUILD /work/rpm/BUILDROOT /work/rpm/SOURCES /work/rpm/SPECS /work/rpm/RPMS /work/rpm/SRPMS
-    tar -czf "/work/rpm/SOURCES/glasses-broadcaster-$VERSION.tar.gz" --transform="s,^,glasses-broadcaster-$VERSION/," Cargo.toml Cargo.lock rust-toolchain.toml README.md src data fixtures packaging
+    tar -czf "/work/rpm/SOURCES/glasses-broadcaster-$VERSION.tar.gz" --transform="s,^,glasses-broadcaster-$VERSION/," Cargo.toml Cargo.lock README.md src data packaging
     rpmbuild -bb --define '_topdir /work/rpm' --define "app_version $VERSION" --define "rust_toolchain $RUST_VERSION" --define "dist $DIST" packaging/rpm/glasses-broadcaster.spec
     cp "/work/rpm/RPMS/$PACKAGE_ARCH/glasses-broadcaster-$VERSION-1$DIST.$PACKAGE_ARCH.rpm" /work/package.rpm
 fi
