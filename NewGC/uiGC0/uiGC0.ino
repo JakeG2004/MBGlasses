@@ -25,7 +25,7 @@ int pin_cs = 8;
 int pin_interrupt = 2;
 int idVal;
 int startId;
-int interrupt_flag = 0;
+volatile bool interrupt_flag = false;
 
 Mrf24j mrf(pin_reset, pin_cs, pin_interrupt);
 
@@ -35,8 +35,8 @@ void setup() {
   SoftPWMSet(redPin, 0);
   SoftPWMSet(greenPin, 0);
   pinMode(bluePin, OUTPUT);
-  SoftPWMSetFadeTime(redPin, 10, 10);
-  SoftPWMSetFadeTime(greenPin, 10, 10);
+  SoftPWMSetFadeTime(redPin, 0, 0);
+  SoftPWMSetFadeTime(greenPin, 0, 0);
   
   digitalWrite(A0,HIGH);
   digitalWrite(A1, HIGH);
@@ -51,7 +51,7 @@ void setup() {
   mrf.set_channel(0x0C);
   mrf.address16_write(0x4202);
   mrf.set_promiscuous(true);
-  mrf.set_bufferPHY(true);
+  mrf.set_bufferPHY(false);
   
   attachInterrupt(0, interrupt_routine, CHANGE);
   interrupts();
@@ -61,14 +61,14 @@ void setup() {
 
 void interrupt_routine()
 {
-  interrupt_flag = 1;
+  interrupt_flag = true;
 }
 
 void loop()
 {
   if(interrupt_flag) {
+    interrupt_flag = false;
     mrf.interrupt_handler();
-    interrupt_flag = 0;
   }
   mrf.check_flags(&handle_rx, &handle_tx);
 }
