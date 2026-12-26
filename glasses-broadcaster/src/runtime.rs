@@ -407,6 +407,9 @@ pub async fn tui_task(
     }
 }
 
+// Minimum time between frame starts, so the XBee sees an idle gap.
+const MIN_SPACING: Duration = Duration::from_millis(30);
+
 /// Only writer to the broadcast link. `None` is the `--dry-run` sink.
 pub async fn usb_task(
     mut device: Option<BroadcastLink>,
@@ -417,8 +420,7 @@ pub async fn usb_task(
     presence_check.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     presence_check.tick().await;
 
-    // Minimum time between frame starts, so the XBee sees an idle gap.
-    const MIN_SPACING: Duration = Duration::from_millis(30);
+    // Ensures the next_send on the first packet doesn't have delay
     let mut next_send = tokio::time::Instant::now();
 
     loop {
