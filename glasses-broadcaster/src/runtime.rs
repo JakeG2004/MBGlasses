@@ -421,7 +421,6 @@ pub async fn usb_task(
     const MIN_SPACING: Duration = Duration::from_millis(30);
     let mut next_send = tokio::time::Instant::now();
 
-
     loop {
         tokio::select! {
             packet = packets.recv() => {
