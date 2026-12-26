@@ -417,6 +417,11 @@ pub async fn usb_task(
     presence_check.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     presence_check.tick().await;
 
+    // Minimum time between frame starts, so the XBee sees an idle gap.
+    const MIN_SPACING: Duration = Duration::from_millis(30);
+    let mut next_send = tokio::time::Instant::now();
+
+
     loop {
         tokio::select! {
             packet = packets.recv() => {
@@ -425,6 +430,9 @@ pub async fn usb_task(
                 // Re-drain before every send so a newly queued show packet
                 // jumps ahead of any dark-tail packets still waiting.
                 while !pending.is_empty() {
+                    // Wait for next send to provide idle for Xbee
+                    tokio::time::sleep_until(next_send).await;
+
                     while let Ok(next) = packets.try_recv() {
                         pending.push_back(next);
                     }
@@ -436,6 +444,9 @@ pub async fn usb_task(
                     let Some(Outgoing { packet, .. }) = pending.pop_front() else {
                         break;
                     };
+
+                    // Get time for the next send
+                    next_send = tokio::time::Instant::now() + MIN_SPACING;
                     let report = match device.as_mut() {
                         Some(link) => match link.send(&packet).await {
                             Ok(()) => UsbReport::Ok,
@@ -474,6 +485,10 @@ pub async fn usb_task(
     }
     if let Some(link) = device.as_mut() {
         for _ in 0..crate::engine::DARK_TAIL_COUNT {
+            // Spacing for dark packets again
+            tokio::time::sleep_until(next_send).await;
+            next_send = tokio::time::Instant::now() + MIN_SPACING;
+
             if link.send(&DARK).await.is_err() {
                 break;
             }

@@ -12,7 +12,7 @@ pub const BRIGHTNESS_MAX: u8 = 255;
 pub const BRIGHTNESS_STEP: u8 = 16;
 
 pub const DARK_TAIL_COUNT: u8 = 100;
-pub const DARK_TAIL_INTERVAL: Duration = Duration::from_millis(18);
+pub const DARK_TAIL_INTERVAL: Duration = Duration::from_millis(30);
 
 /// Packet the sequencer should send, plus when the next opcode may run.
 #[derive(Debug, Clone, PartialEq, Eq)]
