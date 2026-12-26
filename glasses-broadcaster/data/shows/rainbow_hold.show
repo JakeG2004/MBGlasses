@@ -1,0 +1,10 @@
+Show(
+    key: 'i',
+    name: "Rainbow Hold",
+    category: "Animations & Marquees",
+    desc: "Holds various colors for ID test",
+    looping: true,
+    program: [
+        Hold(frame: "rain1", wait: "slp"),
+    ],
+)
