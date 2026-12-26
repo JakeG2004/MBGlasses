@@ -57,9 +57,7 @@ void setup() {
 
   // The read for the ID interferes with radio stuff
   // This fixes it after the ID is read
-  pinMode(10, OUTPUT);
-  digitalWrite(10, HIGH);
-  SPCR |= _BV(MSTR); 
+
 
   SoftPWMBegin();
   SoftPWMSet(redPin, 0);
