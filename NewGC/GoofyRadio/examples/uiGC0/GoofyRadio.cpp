@@ -63,7 +63,7 @@ bool GoofyRadio::begin(uint8_t rfChannel, uint16_t pan, uint16_t addr, bool prom
     return readShort(PANIDL) == (pan & 0xFF) && readShort(PANIDH) == (pan >> 8);
 }
 
-bool GoofyRadio::poll(uint8_t index, Rgb &out) {
+bool GoofyRadio::poll(uint8_t index, uint8_t *out) {
     if (digitalRead(_int) == HIGH) return false;     // INT is active low until INTSTAT is read
     if (!(readShort(INTSTAT) & RXIF)) return false;
 
@@ -81,19 +81,17 @@ bool GoofyRadio::poll(uint8_t index, Rgb &out) {
         if (src) hdr += (src == 3 ? 8 : 2) + ((dst && (fc0 & 0x40)) ? 0 : 2);
 
         int payload = (int)len - hdr - 2;
-        _lastLen = payload > 0 ? payload : 0;
+        int expected = CHANNELS * _size;
+        if (payload != expected && payload != expected + 1) {
+            _badFrames++;
+            _lastLen = payload > 0 ? payload : 0;
+        }
 
-        if (payload != FRAME_LEN) _badFrames++;       // diagnostic only, not a reason to drop
-
-        // Same as the old sketch: use any frame long enough to hold our 3 bytes.
-        if (index < CHANNELS && payload >= (index + 1) * 3) {
-            uint16_t p = RXFIFO + 1 + hdr + index * 3;
-            out.r = readLong(p);
-            out.g = readLong(p + 1);
-            out.b = readLong(p + 2);
+        if (index < CHANNELS && payload >= (index + 1) * _size) {
+            uint16_t p = RXFIFO + 1 + hdr + index * _size;
+            for (uint8_t i = 0; i < _size; i++) out[i] = readLong(p + i);
             ok = true;
         }
-        Serial.println(payload);
     }
 
     writeShort(RXFLUSH, 0x01);

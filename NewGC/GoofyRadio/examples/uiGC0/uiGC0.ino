@@ -22,7 +22,8 @@
 const uint8_t redPin = 3, greenPin = 4, bluePin = 5;
 const uint8_t pin_reset = 6, pin_cs = 8, pin_interrupt = 2;
 
-GoofyRadio radio(pin_reset, pin_cs, pin_interrupt);
+const uint8_t BYTES_PER_NODE = 3;
+GoofyRadio radio(pin_reset, pin_cs, pin_interrupt, BYTES_PER_NODE);
 uint8_t idVal;
 
 uint8_t readID()
@@ -61,11 +62,21 @@ void setup() {
   if (!radio.begin(12, 2015, 0x4202, true)) {
     Serial.println(F("MRF24J40 not responding"));
   }
+
+  Serial.print(F("ready, id=")); Serial.println(idVal);
 }
 
 void loop() {
-  Rgb c;
-  if (radio.poll(idVal, c)) setColor(c.r, c.g, c.b);
+  uint8_t c[3];   // room for either size
+
+  if (radio.poll(idVal, c)) {
+    Serial.print(F("got ")); Serial.println(c[0]);
+    if (BYTES_PER_NODE == 3) {
+      setColor(c[0], c[1], c[2]);
+    } else {      // 1 byte, RGB332
+      setColor((c[0] >> 5) * 255 / 7, ((c[0] >> 2) & 7) * 255 / 7, (c[0] & 3) * 85);
+    }
+  }
 
   // static uint32_t last;
   // static uint16_t seenBad;
