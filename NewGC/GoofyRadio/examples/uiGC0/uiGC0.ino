@@ -70,7 +70,6 @@ void loop() {
   uint8_t c[3];   // room for either size
 
   if (radio.poll(idVal, c)) {
-    Serial.print(F("got ")); Serial.println(c[0]);
     if (BYTES_PER_NODE == 3) {
       setColor(c[0], c[1], c[2]);
     } else {      // 1 byte, RGB332
